@@ -1,0 +1,71 @@
+{
+  "_comment": "Pillar 3: Sandboxing — explicit tool allowlist. Everything not listed here is denied.",
+
+  "allowedTools": [
+    "Read",
+    "Edit",
+    "Write",
+    "Glob",
+    "Grep",
+    "Bash"
+  ],
+
+  "denyTools": [
+    "WebFetch",
+    "WebSearch"
+  ],
+
+  "_comment_bash": "Bash is allowed but scoped to safe development commands only. The agent cannot run arbitrary shell commands.",
+
+  "allowedBashCommands": [
+    "mvn compile",
+    "mvn test",
+    "mvn clean test",
+    "mvn clean verify",
+    "mvn jacoco:report",
+    "mvn flyway:validate",
+    "git status",
+    "git diff",
+    "git add",
+    "git commit",
+    "git log",
+    "git branch",
+    "git push origin"
+  ],
+
+  "_comment_hooks": "Hooks intercept the agent loop at defined points. See .claude/hooks/ for implementations.",
+
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash .claude/hooks/post_tool_use_compile.sh"
+          }
+        ]
+      },
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python .claude/hooks/post_tool_use_cost_guard.py"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash .claude/hooks/pre_tool_use_guardrail.sh"
+          }
+        ]
+      }
+    ]
+  }
+}

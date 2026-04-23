@@ -1,0 +1,53 @@
+# .claudeignore — Pillar 3: Sandboxing & Credential Isolation
+#
+# Files listed here are NEVER read into the agent's context window.
+# This is a hard boundary — the agent cannot see these files even if instructed.
+# Non-negotiable: if a credential leaks into the context, it can leak into a commit.
+
+# ── Credentials & secrets ─────────────────────────────────────────────────────
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.jks
+*.pfx
+*credentials*
+*secret*
+*password*
+application-local.yml
+application-local.yaml
+application-secrets.yml
+application-secrets.yaml
+
+# ── AWS & cloud provider credentials ──────────────────────────────────────────
+.aws/
+.gcp/
+.azure/
+*service-account*.json
+
+# ── Build artifacts — not code, wastes context budget ─────────────────────────
+target/
+*.class
+*.jar
+*.war
+
+# ── IDE metadata — not relevant to the task ───────────────────────────────────
+.idea/
+*.iml
+.vscode/
+*.suo
+*.user
+
+# ── Dependency caches ─────────────────────────────────────────────────────────
+.m2/repository/
+node_modules/
+
+# ── Test output — agent reads source, not generated reports ───────────────────
+target/surefire-reports/
+target/jacoco.exec
+target/site/
+
+# ── Git internals ─────────────────────────────────────────────────────────────
+.git/objects/
+.git/refs/

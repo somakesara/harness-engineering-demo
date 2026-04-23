@@ -1,0 +1,75 @@
+{
+  "_comment": "Pillar 1: Tool Orchestration — MCP (Model Context Protocol) server configuration.",
+  "_comment2": "MCP is the 'USB-C for AI tools' — a single interface standard that connects the agent to external systems.",
+  "_comment3": "These stubs show HOW MCP servers are wired. Replace placeholder values with real credentials for live use.",
+  "_comment4": "SECURITY: Never commit real credentials here. Use environment variables or a secrets manager.",
+  "_comment5": "See Harness_Engineering.md — Pillar 1 for tool category breakdown (Read/Write/Query/Notification tools).",
+
+  "mcpServers": {
+
+    "github": {
+      "_purpose": "READ tool — fetch PR diffs, read issues, list commits. WRITE tool — create comments, open PRs.",
+      "_harness_use": "Stage 3 (Code Review): agent reads PR diff, posts review comments. Stage 1 (Planning): agent reads issue descriptions.",
+      "_warning": "Scope to read-only tokens unless the agent needs to create PRs. Minimum viable permission.",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-github"],
+      "env": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN}"
+      }
+    },
+
+    "postgres-readonly": {
+      "_purpose": "QUERY tool — read schemas, run SELECT queries, inspect table structures.",
+      "_harness_use": "Agent can inspect real schema without touching application code. Useful for migration planning.",
+      "_warning": "ALWAYS point to a read-only replica, NEVER to production primary. Anti-Pattern 5 from Harness_Engineering.md: 'the agent will use write access if it has it.'",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-postgres",
+        "${POSTGRES_READONLY_CONNECTION_STRING}"
+      ],
+      "_connection_string_format": "postgresql://readonly_user:password@replica-host:5432/harness_demo"
+    },
+
+    "jira": {
+      "_purpose": "READ tool — fetch ticket descriptions, acceptance criteria, linked tickets. WRITE tool — update ticket status, add comments.",
+      "_harness_use": "Stage 1 (Planning): agent reads epic → decomposes into user stories with Gherkin acceptance criteria.",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-jira"],
+      "env": {
+        "JIRA_BASE_URL": "${JIRA_BASE_URL}",
+        "JIRA_EMAIL": "${JIRA_EMAIL}",
+        "JIRA_API_TOKEN": "${JIRA_API_TOKEN}"
+      }
+    },
+
+    "slack": {
+      "_purpose": "NOTIFICATION tool — post messages to channels, update incident threads.",
+      "_harness_use": "Stage 4 (Ops): agent posts triage summaries to incident channel before on-call opens laptop.",
+      "_warning": "Grant write access to designated bot channels only — not all workspace channels.",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-slack"],
+      "env": {
+        "SLACK_BOT_TOKEN": "${SLACK_BOT_TOKEN}",
+        "SLACK_TEAM_ID": "${SLACK_TEAM_ID}"
+      }
+    }
+  },
+
+  "_tool_category_map": {
+    "_reference": "Harness_Engineering.md — Pillar 1: Tool Orchestration & MCP",
+    "read_tools":         ["github (issues/PRs)", "jira (tickets)", "postgres-readonly (schema/data)"],
+    "write_tools":        ["github (PR creation, comments)", "jira (status updates)", "slack (notifications)"],
+    "query_tools":        ["postgres-readonly"],
+    "notification_tools": ["slack"]
+  },
+
+  "_schema_design_note": "Tool schemas must be deterministic and unambiguous. See Harness_Engineering.md lines 142–166 for Good vs Bad schema design. Ambiguous tool descriptions cause the agent to hallucinate correct invocation patterns.",
+
+  "_sdlc_stage_map": {
+    "Stage 1 — Planning":        ["jira (read epic)", "jira (create stories)", "github (read repo context)"],
+    "Stage 2 — Development":     ["github (read conventions)", "postgres-readonly (schema inspection)"],
+    "Stage 3 — Code Review":     ["github (read PR diff)", "github (post review comment)"],
+    "Stage 4 — Incident Triage": ["slack (post triage summary)"]
+  }
+}
